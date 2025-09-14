@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Health System</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #0077cc, #00c6ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      background-color: #fff;
+      padding: 2rem;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+      display: none;
+    }
+
+    .container.active {
+      display: block;
+    }
+
+    h2 {
+      text-align: center;
+      color: #0077cc;
+      margin-bottom: 1.5rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      box-sizing: border-box; 
+    }
+
+    button {
+      width: 100%;
+      padding: 0.75rem;
+      background-color: #0077cc;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #005fa3;
+    }
+
+    .switch {
+      text-align: center;
+      margin-top: 1rem;
+    }
+
+    .switch a {
+      color: #0077cc;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .dashboard {
+      text-align: center;
+    }
+
+    .dashboard h2 {
+      color: #0077cc;
+    }
+
+    .dashboard .card {
+      background-color: #f4f8fc;
+      margin: 1rem auto;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .message {
+      color: red;
+      font-size: 0.9rem;
+      text-align: center;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Section -->
+  <div class="container active" id="loginPage">
+    <h2>🔐 Login</h2>
+    <input type="email" id="loginEmail" placeholder="Enter your email" required />
+    <input type="password" id="loginPassword" placeholder="Enter your password" required />
+    <button onclick="handleLogin()">Login Now</button>
+    <p class="switch">Don’t have an account? <a onclick="showPage('registerPage')">Signup now</a></p>
+    <p class="message" id="loginMessage"></p>
+  </div>
+
+  <!-- Register Section -->
+  <div class="container" id="registerPage">
+    <h2>📝 Register</h2>
+    <input type="text" id="regName" placeholder="Enter your name" required />
+    <input type="email" id="regEmail" placeholder="Enter your email" required />
+    <input type="password" id="regPassword" placeholder="Create a password" required />
+    <button onclick="handleRegister()">Register Now</button>
+    <p class="switch">Already have an account? <a onclick="showPage('loginPage')">Login now</a></p>
+    <p class="message" id="registerMessage"></p>
+  </div>
+
+  <!-- Dashboard Section -->
+  <div class="container dashboard" id="dashboardPage">
+    <h2>Welcome to Smart Health System 👩‍⚕️</h2>
+    <div class="card">
+      <h3>📊 Disease Prediction</h3>
+      <p>View ML-powered health risk predictions.</p>
+    </div>
+    <div class="card">
+      <h3>💧 Water Quality</h3>
+      <p>Analyze water parameters from rural sources.</p>
+    </div>
+    <div class="card">
+      <h3>👥 User Management</h3>
+      <p>Manage ASHA workers and admin accounts.</p>
+    </div>
+    <button onclick="showPage('loginPage')">Logout</button>
+  </div>
+
+  <script>
+    function showPage(pageId) {
+      document.querySelectorAll('.container').forEach(div => {
+        div.classList.remove('active');
+      });
+      document.getElementById(pageId).classList.add('active');
+      clearMessages();
+    }
+
+    function clearMessages() {
+      document.getElementById('loginMessage').textContent = '';
+      document.getElementById('registerMessage').textContent = '';
+    }
+
+    function handleLogin() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+
+      if (!email || !password) {
+        document.getElementById('loginMessage').textContent = 'Please fill in all fields.';
+        return;
+      }
+
+      fetch('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.token) {
+          showPage('dashboardPage');
+        } else {
+          document.getElementById('loginMessage').textContent = data.error || 'Login failed';
+        }
+      })
+      .catch(() => {
+        document.getElementById('loginMessage').textContent = 'Server error. Try again later.';
+      });
+    }
+
+    function handleRegister() {
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value.trim();
+
+      if (!name || !email || !password) {
+        document.getElementById('registerMessage').textContent = 'Please fill in all fields.';
+        return;
+      }
+
+      fetch('http://localhost:3000/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.message) {
+          document.getElementById('registerMessage').textContent = '✅ Registered successfully. Please log in.';
+          setTimeout(() => showPage('loginPage'), 1500);
+        } else {
+          document.getElementById('registerMessage').textContent = data.error || 'Registration failed';
+        }
+      })
+      .catch(() => {
+        document.getElementById('registerMessage').textContent = 'Server error. Try again later.';
+      });
+    }
+  </script>
+</body>
+</html>
